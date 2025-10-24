@@ -159,18 +159,37 @@ export default function App() {
       const entry = { ...newLog[index] };
       const wasCompleted = entry.completed[field];
       const nowCompleted = !wasCompleted;
+
+      // Update completion state
       entry.completed = { ...entry.completed, [field]: nowCompleted };
       newLog[index] = entry;
 
+      // Build the normal completion/reinstated message
+      const symbol = getSymbol(field);
       const message = nowCompleted
-        ? `${field.charAt(0).toUpperCase() + field.slice(1)} mission completed: "${entry[field] || ''}"`
-        : `${field.charAt(0).toUpperCase() + field.slice(1)} mission reinstated: "${entry[field] || ''}"`;
+        ? `${symbol} ${field.charAt(0).toUpperCase() + field.slice(1)} mission completed: "${entry[field] || ''}"`
+        : `${symbol} ${field.charAt(0).toUpperCase() + field.slice(1)} mission reinstated: "${entry[field] || ''}"`;
 
+      // Add that to the log
       newLog.push({
         type: "completion",
         text: message,
         reinstated: !nowCompleted,
       });
+
+      // 🔹 Check if *all* missions are complete now
+      const allCompleted =
+        entry.completed.primus &&
+        entry.completed.secundus &&
+        entry.completed.targets;
+
+      if (allCompleted) {
+        newLog.push({
+          type: "completion",
+          text: "+++ All missions complete. Glory to the Emperor! Stand down, brothers — the day is won. Rest and honor await. ✊ +++",
+          reinstated: false,
+        });
+      }
 
       return newLog;
     });
@@ -335,117 +354,129 @@ export default function App() {
           zIndex: 1
         }}
       >
-        {log.map((entry, idx) => {
-          const jitter = Math.random() * 2 - 1;
-          const styleJitter = { transform: `translateY(${jitter}px)` };
+      {log.map((entry, idx) => {
+        const jitter = Math.random() * 2 - 1;
+        const styleJitter = { transform: `translateY(${jitter}px)` };
 
-          if (entry.type === "missions") {
-            return (
-              <div key={idx} style={{ margin: "0.2rem 0", transform: `translateY(${jitter}px)` }}>
-                {["primus", "secundus", "targets"].map((field) => (
-                  <div key={field} style={{ marginBottom: "0.5rem" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
-                      <input
-                        type="checkbox"
-                        checked={entry.completed[field]}
-                        onChange={() => toggleCompleted(idx, field)}
-                      />
-                      <span
-                        style={{
-                          fontWeight: "bold",
-                          color: "#00ffcc",
-                          minWidth: "80px",
-                          ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
-                        }}
-                      >
-                        {getSymbol(field)} {field.charAt(0).toUpperCase() + field.slice(1)}:
-                      </span>
-                      <span
-                        style={{
-                          ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
-                        }}
-                      >
-                        {entry[field] ? (
-                          <Typewriter
-                            words={[entry[field]]}
-                            loop={1}
-                            cursor
-                            cursorStyle="|"
-                            typeSpeed={30}
-                            onType={playKeystroke}
-                          />
-                        ) : (
-                          <span style={{ color: "#ff9933", fontStyle: "italic" }}>
-                            +++ No {field} mission input detected +++
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    {entry[`user${field.charAt(0).toUpperCase() + field.slice(1)}`] && (
-                      <div
-                        style={{
-                          marginLeft: "80px",
-                          color: "#ff9933",
-                          ...pulseGlow,
-                          ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
-                        }}
-                      >
-                        {entry[`user${field.charAt(0).toUpperCase() + field.slice(1)}`]}
-                      </div>
-                    )}
+        if (entry.type === "missions") {
+          return (
+            <div key={idx} style={{ margin: "0.2rem 0", transform: `translateY(${jitter}px)` }}>
+              {["primus", "secundus", "targets"].map((field) => (
+                <div key={field} style={{ marginBottom: "0.5rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                    <input
+                      type="checkbox"
+                      checked={entry.completed[field]}
+                      onChange={() => toggleCompleted(idx, field)}
+                    />
+                    <span
+                      style={{
+                        fontWeight: "bold",
+                        color: "#00ffcc",
+                        minWidth: "80px",
+                        ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
+                      }}
+                    >
+                      {getSymbol(field)} {field.charAt(0).toUpperCase() + field.slice(1)}:
+                    </span>
+                    <span
+                      style={{
+                        ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
+                      }}
+                    >
+                      {entry[field] ? (
+                        <Typewriter
+                          words={[entry[field]]}
+                          loop={1}
+                          cursor
+                          cursorStyle="|"
+                          typeSpeed={30}
+                          onType={playKeystroke}
+                        />
+                      ) : (
+                        <span style={{ color: "#ff9933", fontStyle: "italic" }}>
+                          +++ No {field} mission input detected +++
+                        </span>
+                      )}
+                    </span>
                   </div>
-                ))}
-              </div>
-            );
-          } else if (entry.type === "progress") {
-            const totalBlocks = entry.totalLength;
-            const filledBlocks = Math.floor(entry.current);
-            const barChars = Array.from({ length: totalBlocks }, (_, i) =>
-              i < filledBlocks ? "▓" : "░"
-            ).join("");
+                  {entry[`user${field.charAt(0).toUpperCase() + field.slice(1)}`] && (
+                    <div
+                      style={{
+                        marginLeft: "80px",
+                        color: "#ff9933",
+                        ...pulseGlow,
+                        ...(entry.completed[field] ? { opacity: 0.5, textDecoration: "line-through" } : {}),
+                      }}
+                    >
+                      {entry[`user${field.charAt(0).toUpperCase() + field.slice(1)}`]}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          );
+        } else if (entry.type === "progress") {
+          const totalBlocks = entry.totalLength;
+          const filledBlocks = Math.floor(entry.current);
+          const barChars = Array.from({ length: totalBlocks }, (_, i) =>
+            i < filledBlocks ? "▓" : "░"
+          ).join("");
 
-            return (
-              <p key={idx} style={{ margin: "0.2rem 0", display: "flex", alignItems: "center" }}>
-                <span style={{ flex: 1 }}>{entry.message}</span>
-                <span
-                  style={{
-                    marginLeft: "1rem",
-                    fontFamily: "'Share Tech Mono', monospace",
-                    color: "#00ff66",
-                    letterSpacing: "0.05em",
-                    whiteSpace: "pre",
-                  }}
-                >
-                  [{barChars}] {Math.round((entry.current / entry.totalLength) * 100)}%
-                </span>
-              </p>
-            );
-          } else if (entry.type === "loading") {
-            return <p key={idx} style={{ margin: "0.2rem 0", ...styleJitter }}>{entry.text}|</p>;
-          } else if (entry.type === "inspiration") {
-            return (
-              <p key={idx} style={{ marginTop: "0.5rem", fontStyle: "italic", ...styleJitter }}>
-                {entry.text}
-              </p>
-            );
-          } else if (entry.type === "completion") {
-            return (
-              <p
-                key={idx}
+          return (
+            <p key={idx} style={{ margin: "0.2rem 0", display: "flex", alignItems: "center" }}>
+              <span style={{ flex: 1 }}>{entry.message}</span>
+              <span
                 style={{
-                  margin: "0.2rem 0",
-                  fontStyle: "italic",
-                  color: entry.reinstated ? "#ff6666" : "#00ffcc",
-                  transform: `translateY(${Math.random() * 2 - 1}px)`,
-                  transition: "opacity 0.3s ease-in-out",
-                  opacity: 0.9,
+                  marginLeft: "1rem",
+                  fontFamily: "'Share Tech Mono', monospace",
+                  color: "#00ff66",
+                  letterSpacing: "0.05em",
+                  whiteSpace: "pre",
                 }}
               >
-                {entry.text}
-              </p>
-            );
-          } else return null;
-        })}
+                [{barChars}] {Math.round((entry.current / entry.totalLength) * 100)}%
+              </span>
+            </p>
+          );
+        } else if (entry.type === "loading") {
+          return <p key={idx} style={{ margin: "0.2rem 0", ...styleJitter }}>{entry.text}|</p>;
+        } else if (entry.type === "inspiration") {
+          return (
+            <p key={idx} style={{ marginTop: "0.5rem", fontStyle: "italic", ...styleJitter }}>
+              {entry.text}
+            </p>
+          );
+        } else if (entry.type === "completion") {
+          const isGlory = entry.text.includes("All missions complete");
+          return (
+            <p
+              key={idx}
+              className={isGlory ? "flash" : ""}
+              style={{
+                margin: "0.2rem 0",
+                fontStyle: "italic",
+                color: isGlory
+                  ? "#ffd700" // gold
+                  : entry.reinstated
+                  ? "#ff6666" // red for reinstated
+                  : "#00ffcc", // cyan for completion
+                textAlign: isGlory ? "center" : "left",
+                fontWeight: isGlory ? "bold" : "normal",
+                textShadow: isGlory
+                  ? "0 0 10px #ffef9f, 0 0 20px #ffffaa"
+                  : "0 0 5px #00ffcc",
+                letterSpacing: isGlory ? "0.08em" : "0.05em",
+                transform: `translateY(${Math.random() * 2 - 1}px)`,
+                transition: "opacity 0.3s ease-in-out",
+                opacity: 0.9,
+              }}
+            >
+              {entry.text}
+            </p>
+          );
+        } else return null;
+      })}
       </div>
     </div>
   );
